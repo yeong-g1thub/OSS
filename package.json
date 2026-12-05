@@ -1,0 +1,16 @@
+
+{
+  "name": "@YOUR_GITHUB_ID/github-package-security",
+  "version": "1.0.0",
+  "description": "GitHub Packages and Security Automation Project",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yeong-g1thub/OSS.git"
+  },
+  "license": "MIT"
+}
