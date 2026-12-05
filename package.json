@@ -1,6 +1,5 @@
-
 {
-  "name": "@YOUR_GITHUB_ID/github-package-security",
+  "name": "@yeong-g1thub/github-package-security",
   "version": "1.0.0",
   "description": "GitHub Packages and Security Automation Project",
   "main": "src/index.js",
@@ -10,7 +9,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yeong-g1thub/OSS.git"
+    "url": "git+https://github.com/yeong-g1thub/OSS.git"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/yeong-g1thub/OSS/issues"
+  },
+  "homepage": "https://github.com/yeong-g1thub/OSS#readme"
 }
