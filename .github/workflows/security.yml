@@ -1,0 +1,117 @@
+
+name: Dependency Security Scan
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  schedule:
+    - cron: '0 0 * * 1'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run npm audit
+        run: |
+          npm audit --json > npm-audit-report.json || true
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit-report.json
+          if-no-files-found: warn
+
+      - name: Create issue for vulnerabilities
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            const report = JSON.parse(
+              fs.readFileSync('npm-audit-report.json', 'utf8')
+            );
+
+            const vulnerabilities =
+              report.metadata?.vulnerabilities || {};
+
+            const total = Object.values(vulnerabilities)
+              .reduce((sum, count) => sum + count, 0);
+
+            if (total > 0) {
+              const title =
+                '[Security] npm vulnerabilities detected';
+
+              const body = [
+                'npm audit에서 취약점이 발견되었습니다.',
+                '',
+                '## 검사 결과',
+                '```json',
+                JSON.stringify(vulnerabilities, null, 2),
+                '```'
+              ].join('\n');
+
+              const existing = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                per_page: 100
+              });
+
+              if (!existing.data.some(
+                issue => issue.title === title
+              )) {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body
+                });
+
+        
+              }
+            }
+              
+      - name: Install Snyk CLI
+        run: npm install -g snyk
+
+      - name: Run Snyk Security Test
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          snyk test --json-file-output=snyk-report.json || true
+
+      - name: Upload Snyk report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snyk-security-report
+          path: snyk-report.json
+          if-no-files-found: warn
+
